@@ -7,6 +7,8 @@ import { AppShell } from '@/components/AppShell'
 import LoginPage from '@/pages/LoginPage'
 import HomePage from '@/pages/HomePage'
 import ModulePlaceholder from '@/modules/ModulePlaceholder'
+import TechAuditPage from '@/modules/tech-audit/TechAuditPage'
+import InstitutionsPage from '@/modules/institutions/InstitutionsPage'
 
 export default function App() {
   return (
@@ -44,6 +46,8 @@ function AppRoutes() {
     <AppShell>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/m/tech-audit" element={<TechAuditPage />} />
+        <Route path="/m/institutions" element={<InstitutionsPage />} />
         <Route path="/m/:key" element={<ModulePlaceholder />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
