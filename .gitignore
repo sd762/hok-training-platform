@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+# 真實個資、匯出的正式資料，一律不進 git、不上傳 Hub
+private-imports/
+# 待刪除的暫存
+_to_delete/
+# 帳號對照（含登入信箱，不放公開 repo）
+data/技術考舊帳號對照.csv
