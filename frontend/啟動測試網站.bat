@@ -1,16 +1,26 @@
 @echo off
-chcp 65001 >nul
 cd /d "%~dp0"
-echo 教育訓練整合平台 - 啟動地端測試網站
+echo === hok-training-platform: local test site ===
 echo.
-where npm >nul 2>nul || (echo 找不到 Node.js，請先安裝 Node.js 22 以上：https://nodejs.org/ & pause & exit /b 1)
+where npm >nul 2>nul
+if errorlevel 1 goto nonode
 if not exist node_modules (
-  echo 第一次使用，正在安裝套件（約 1 分鐘）...
-  call npm install || (echo 安裝失敗，請把上面的訊息拍照給我 & pause & exit /b 1)
+  echo First run: installing packages, about 1 minute...
+  call npm install
+  if errorlevel 1 goto failed
 )
 echo.
-echo 啟動中，瀏覽器會自動打開 http://localhost:5173
-echo 這個黑色視窗要留著，關掉就等於關閉網站。
+echo Starting. The browser will open http://localhost:5173
+echo Keep this window open. Closing it stops the site.
 echo.
 call npm run dev -- --open
 pause
+exit /b 0
+:nonode
+echo Node.js is not installed. Please install Node.js 22 or newer from https://nodejs.org/
+pause
+exit /b 1
+:failed
+echo Install failed. Please take a photo of this window.
+pause
+exit /b 1
