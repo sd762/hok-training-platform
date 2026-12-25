@@ -26,6 +26,8 @@ export interface Me {
   displayName: string
   staff: StaffInfo | null
   roles: RoleGrant[]
+  /** 管理者開帳號或重設密碼後，本人第一次登入須先改密碼 */
+  mustChangePassword: boolean
 }
 
 const FIXED_LABELS: Record<Exclude<AppRole, 'institution_manager'>, string> = {

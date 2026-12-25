@@ -11,6 +11,8 @@ interface AuthState {
   loading: boolean
   signIn: (account: string, password: string) => Promise<void>
   signOut: () => Promise<void>
+  /** 重新讀取登入者資料（例：改完密碼後） */
+  refresh: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)
@@ -23,6 +25,7 @@ interface AccountRow {
   kind: 'personal' | 'manager'
   display_name: string
   is_active: boolean
+  must_change_password: boolean
   staff: {
     id: string
     employee_no: string
@@ -42,7 +45,7 @@ interface RoleRow {
 async function loadMe(userId: string): Promise<Me | null> {
   const { data: acc, error } = await supabase
     .from('accounts')
-    .select('id, kind, display_name, is_active, staff:staff_id(id, employee_no, display_name, institution_id, job_title, lang_code)')
+    .select('id, kind, display_name, is_active, must_change_password, staff:staff_id(id, employee_no, display_name, institution_id, job_title, lang_code)')
     .eq('id', userId)
     .maybeSingle<AccountRow>()
   if (error || !acc || !acc.is_active) return null
@@ -57,6 +60,7 @@ async function loadMe(userId: string): Promise<Me | null> {
     accountId: acc.id,
     kind: acc.kind,
     displayName: acc.staff?.display_name ?? acc.display_name,
+    mustChangePassword: !!acc.must_change_password,
     staff: acc.staff
       ? {
           id: acc.staff.id,
@@ -120,6 +124,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe(null)
   }, [])
 
-  const value = useMemo(() => ({ session, me, loading, signIn, signOut }), [session, me, loading, signIn, signOut])
+  const refresh = useCallback(async () => {
+    const { data } = await supabase.auth.getUser()
+    setMe(data.user ? await loadMe(data.user.id) : null)
+  }, [])
+
+  const value = useMemo(() => ({ session, me, loading, signIn, signOut, refresh }), [session, me, loading, signIn, signOut, refresh])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

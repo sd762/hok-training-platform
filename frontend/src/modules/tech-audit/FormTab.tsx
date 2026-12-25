@@ -5,7 +5,7 @@ import { useAuth } from '@/auth/useAuth'
 import { hasRole } from '@/lib/roles'
 import { DUAL_TECHNIQUES, TIMING_OPTIONS, getUnitCategory, withStaffTag, type Template } from './templates'
 import {
-  PERSONNEL_CATS, createRecord, findExistingTargets, loadPersonnel, loadTechUnits, loadTemplates,
+  PERSONNEL_CATS, createRecord, findExistingTargets, loadPersonnel, loadTechUnits, loadTemplates, readSettings,
   type NewRecord, type Personnel, type TechUnit,
 } from './data'
 
@@ -27,7 +27,7 @@ const catToJob: Record<string, string> = { 護理類: '護理師', 照服類: '�
 const lbl = 'mb-1 block text-xs font-medium text-ink-muted'
 const inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-200'
 
-export default function FormTab() {
+export default function FormTab({ onSaved }: { onSaved?: () => void }) {
   const { me } = useAuth()
   const [templates, setTemplates] = useState<Template[]>([])
   const [units, setUnits] = useState<TechUnit[]>([])
@@ -97,9 +97,12 @@ export default function FormTab() {
 
   const scheduledIds = useMemo(() => {
     const ids = new Set<string>()
-    const m = parseInt(form.date.split('-')[1], 10)
+    const [yy, mm] = form.date.split('-')
+    const m = parseInt(mm, 10)
     if (!m) return ids
-    templates.forEach((t) => { if ((t.schedule || []).includes(m)) ids.add(t.id) })
+    // 有效表定月份：分析報表各年度設定 → 後台統一設定（與舊網站相同）
+    const custom = readSettings().customSchedules || {}
+    templates.forEach((t) => { if ((custom[`${yy}_${t.id}`] ?? t.schedule ?? []).includes(m)) ids.add(t.id) })
     return ids
   }, [templates, form.date])
   const sch = templates.filter((t) => scheduledIds.has(t.id))
@@ -156,6 +159,7 @@ export default function FormTab() {
     setSaving(false)
     if (!r.ok) return setMsg({ title: '❌ 儲存失敗', text: `${r.message}\n資料尚未儲存，請確認網路後再按一次儲存。` })
     setMsg({ text: '💾 紀錄已儲存！' })
+    onSaved?.()
     setForm((p) => ({ ...p, target: '', jobTitle: '', score: '', score2: '', notes: '' }))
     if (form.isDual) setChecklist((c) => c.map((i) => ({ ...i, comp: null, acc: null, note: '' })))
     else setChecklist((c) => c.map((i) => ({ ...i, score: i.maxScore, note: '', mode: 'full' })))
@@ -369,7 +373,7 @@ export default function FormTab() {
 
       {showBatch && unit && (
         <BatchModal unit={unit} template={templates.find((t) => t.id === tplId)} form={form} personnel={personnel}
-          onClose={() => setShowBatch(false)} onDone={(text) => { setShowBatch(false); setMsg({ text }) }} />
+          onClose={() => setShowBatch(false)} onDone={(text) => { setShowBatch(false); setMsg({ text }); onSaved?.() }} />
       )}
 
       {msg && (

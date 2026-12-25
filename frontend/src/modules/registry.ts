@@ -24,7 +24,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     key: 'exam', name: '教育訓練測考', ticket: '09、10、21', icon: GraduationCap, group: 'work',
-    personalHint: '一個月／三個月／一年測驗', managerHint: '題庫、及格審查、分析報表', visible: everyone,
+    personalHint: '一個月／三個月／一年測驗', managerHint: '應考狀況、及格審查、題庫、分析報表', visible: everyone,
   },
   {
     key: 'onboarding', name: '新進員工職前訓練', ticket: '11、13', icon: UserPlus, group: 'work',

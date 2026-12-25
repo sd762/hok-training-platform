@@ -8,6 +8,10 @@ import LoginPage from '@/pages/LoginPage'
 import HomePage from '@/pages/HomePage'
 import ModulePlaceholder from '@/modules/ModulePlaceholder'
 import TechAuditPage from '@/modules/tech-audit/TechAuditPage'
+import StaffPage from '@/modules/staff/StaffPage'
+import { ForcedChangePasswordPage } from '@/auth/ChangePassword'
+import ExamPage from '@/modules/exam/ExamPage'
+import TakePage from '@/modules/exam/take/TakePage'
 import InstitutionsPage from '@/modules/institutions/InstitutionsPage'
 
 export default function App() {
@@ -41,6 +45,7 @@ function AppRoutes() {
     )
   }
   if (!me) return <LoginPage />
+  if (me.mustChangePassword) return <ForcedChangePasswordPage />
 
   return (
     <AppShell>
@@ -48,6 +53,9 @@ function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/m/tech-audit" element={<TechAuditPage />} />
         <Route path="/m/institutions" element={<InstitutionsPage />} />
+        <Route path="/m/staff" element={<StaffPage />} />
+        <Route path="/m/exam" element={<ExamPage />} />
+        <Route path="/m/exam/take" element={me.kind === 'personal' ? <TakePage /> : <Navigate to="/m/exam" replace />} />
         <Route path="/m/:key" element={<ModulePlaceholder />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
