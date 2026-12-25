@@ -13,6 +13,7 @@ import { ForcedChangePasswordPage } from '@/auth/ChangePassword'
 import ExamPage from '@/modules/exam/ExamPage'
 import TakePage from '@/modules/exam/take/TakePage'
 import InstitutionsPage from '@/modules/institutions/InstitutionsPage'
+import InservicePage from '@/modules/inservice/InservicePage'
 
 export default function App() {
   return (
@@ -53,6 +54,7 @@ function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/m/tech-audit" element={<TechAuditPage />} />
         <Route path="/m/institutions" element={<InstitutionsPage />} />
+        <Route path="/m/inservice" element={<InservicePage />} />
         <Route path="/m/staff" element={<StaffPage />} />
         <Route path="/m/exam" element={<ExamPage />} />
         <Route path="/m/exam/take" element={me.kind === 'personal' ? <TakePage /> : <Navigate to="/m/exam" replace />} />
