@@ -1,4 +1,4 @@
-// 在職內訓：各機構計畫表（所有人看自己範圍）；課程母本、預覽與套用（系統管理者、生福課主管）
+// 在職內訓：各機構計畫表、開課紀錄（所有人看自己範圍）；同仁在「我的課程」簽到；課程母本、預覽與套用（系統管理者、生福課主管）
 import { useCallback, useEffect, useState } from 'react'
 import { Loader2, NotebookPen } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -10,10 +10,12 @@ import { Select } from '@/components/ui/Select'
 import { canManageSettings } from '@/lib/roles'
 import { createPlan, loadPlans, type Plan } from './api'
 import MasterTab from './MasterTab'
+import MySessions from './MySessions'
 import PlansTab from './PlansTab'
 import PreviewTab from './PreviewTab'
+import SessionsTab from './SessionsTab'
 
-type Tab = 'plans' | 'master' | 'preview'
+type Tab = 'sessions' | 'plans' | 'master' | 'preview'
 const thisYear = () => new Date().getFullYear() - 1911
 
 export default function InservicePage() {
@@ -21,7 +23,7 @@ export default function InservicePage() {
   const canEdit = !!me && canManageSettings(me)
   const [plans, setPlans] = useState<Plan[] | null>(null)
   const [planId, setPlanId] = useState<number | null>(null)
-  const [tab, setTab] = useState<Tab>('plans')
+  const [tab, setTab] = useState<Tab>('sessions')
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
 
@@ -36,7 +38,13 @@ export default function InservicePage() {
 
   if (!me) return null
   const plan = plans?.find((p) => p.id === planId)
-  const tabs: [Tab, string][] = [['plans', '各機構計畫表'], ['master', '課程母本'], ['preview', '預覽與套用']]
+  const personal = me.kind === 'personal'
+  const tabs: [Tab, string][] = [
+    ['sessions', personal ? '我的課程' : '開課紀錄'], ['plans', personal ? '年度計畫' : '各機構計畫表'],
+    ...(canEdit ? [['master', '課程母本'], ['preview', '預覽與套用']] as [Tab, string][] : []),
+  ]
+  // 管理層只能看；機構帳號只能開自己機構的課（資料庫函式會再檢查一次）
+  const canOpen = (inst: number) => canEdit || me.roles.some((r) => (r.role === 'institution_manager' || r.role === 'institution_checker') && r.institutionId === inst)
 
   return (
     <div className="space-y-4">
@@ -51,7 +59,7 @@ export default function InservicePage() {
         {canEdit && plans && <Button size="sm" variant="outline" onClick={() => setCreating(true)}>建立年度</Button>}
         <Link to="/" className="ml-auto text-sm text-brand-600 hover:underline">← 回首頁</Link>
       </div>
-      {canEdit && plan && (
+      {plan && (
         <div className="flex gap-1 rounded-xl border border-line bg-surface p-1.5">
           {tabs.map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
@@ -65,7 +73,9 @@ export default function InservicePage() {
             : !plan ? <p className="py-10 text-center text-ink-muted">還沒有任何年度的課程計畫。{canEdit && '請按上方「建立年度」。'}</p>
               : tab === 'master' && canEdit ? <MasterTab key={plan.id} plan={plan} onPlanChanged={() => reload()} />
                 : tab === 'preview' && canEdit ? <PreviewTab key={plan.id} plan={plan} />
-                  : <PlansTab key={plan.id} plan={plan} personal={me.kind === 'personal'} />}
+                  : tab === 'plans' ? <PlansTab key={plan.id} plan={plan} personal={personal} />
+                    : personal ? <MySessions key={plan.id} plan={plan} lang={me.staff?.langCode ?? 'zh-TW'} />
+                      : <SessionsTab key={plan.id} plan={plan} canOpen={canOpen} />}
       </div>
       {creating && plans && <CreateDialog plans={plans} onClose={() => setCreating(false)} onDone={(id) => { setCreating(false); setTab('master'); reload(id) }} />}
     </div>

@@ -36,7 +36,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     key: 'inservice', name: '在職內訓', ticket: '14～16', icon: NotebookPen, group: 'work',
-    personalHint: '年度課程計畫', managerHint: '年度課程計畫、匯出計畫表', visible: everyone,
+    personalHint: '上課簽到、教材、年度課程計畫', managerHint: '開課紀錄、簽到單、照片佐證、年度課程計畫', visible: everyone,
   },
   {
     key: 'fire', name: '夜間消防抽考', ticket: '17', icon: Flame, group: 'work',

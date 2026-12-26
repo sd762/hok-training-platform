@@ -18,6 +18,8 @@ export interface Inst { id: number; code: string; short_name: string; category: 
 export interface Named { code: string; name: string }
 export interface Refs { cats: Cat[]; insts: Inst[]; designations: Named[]; conds: Named[] }
 export interface Row {
+  /** 已套用的計畫表才有；預覽沒有 */
+  id?: number
   institution_id: number; item_id: number; sort_order: number; title: string; month: number; hours: number; lecturer: string
   /** 目前擔任的人員；固定文字的講師為 null，沒有人擔任為空字串 */
   names: string | null

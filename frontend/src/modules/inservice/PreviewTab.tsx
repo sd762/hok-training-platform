@@ -4,33 +4,35 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { applyPlan, loadInstPlans, loadPlans, loadPreview, loadRefs, oneLine, totalHours, type InstPlan, type Plan, type Preview, type Refs } from './api'
 import { diffPlan, type Change } from './diff'
+import { loadSessions } from './sessionsApi'
 
 const KIND: Record<Change['kind'], { label: string; cls: string }> = {
   add: { label: '新增', cls: 'bg-green-100 text-green-800' },
   remove: { label: '移除', cls: 'bg-red-100 text-red-800' },
   edit: { label: '修改', cls: 'bg-amber-100 text-amber-900' },
   purpose: { label: '說明', cls: 'bg-slate-200 text-slate-800' },
+  keep: { label: '已開課，保留', cls: 'bg-slate-200 text-slate-800' },
 }
 
 export default function PreviewTab({ plan }: { plan: Plan }) {
-  const [d, setD] = useState<{ refs: Refs; preview: Preview; current: InstPlan[]; purpose: string } | null>(null)
+  const [d, setD] = useState<{ refs: Refs; preview: Preview; current: InstPlan[]; purpose: string; opened: Set<number> } | null>(null)
   const [picked, setPicked] = useState<Set<number>>(new Set())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
   const reload = useCallback(async () => {
-    const [refs, preview, current, plans] = await Promise.all([loadRefs(), loadPreview(plan.id), loadInstPlans(plan.id), loadPlans()])
-    setD({ refs, preview, current, purpose: plans.find((p) => p.id === plan.id)?.purpose ?? '' })
+    const [refs, preview, current, plans, sessions] = await Promise.all([loadRefs(), loadPreview(plan.id), loadInstPlans(plan.id), loadPlans(), loadSessions(plan.id)])
+    setD({ refs, preview, current, purpose: plans.find((p) => p.id === plan.id)?.purpose ?? '', opened: new Set(sessions.map((s) => s.row_id)) })
   }, [plan.id])
   useEffect(() => { reload().catch((e) => setError((e as Error).message)) }, [reload])
 
   const list = useMemo(() => d?.refs.insts.map((inst) => {
     const rows = d.preview.rows.filter((r) => r.institution_id === inst.id)
     const cur = d.current.find((c) => c.institution_id === inst.id)
-    return { inst, rows, cur, changes: diffPlan(rows, d.purpose, cur), missing: rows.filter((r) => r.names === '') }
+    return { inst, rows, cur, changes: diffPlan(rows, d.purpose, cur, d.opened), missing: rows.filter((r) => r.names === '') }
   }) ?? [], [d])
-  const pending = list.filter((x) => !x.cur || x.changes.length)
+  const pending = list.filter((x) => !x.cur || x.changes.some((c) => c.kind !== 'keep'))
   // 預設勾選所有有差異的機構
   useEffect(() => { setPicked(new Set(pending.map((x) => x.inst.id))) }, [d]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -58,7 +60,8 @@ export default function PreviewTab({ plan }: { plan: Plan }) {
       </div>
       <ul className="divide-y divide-line rounded-lg border border-line">
         {list.map(({ inst, rows, cur, changes, missing }) => {
-          const same = cur && !changes.length
+          const todo = changes.filter((c) => c.kind !== 'keep').length
+          const same = cur && !todo
           return (
             <li key={inst.id} className="flex gap-3 p-4">
               <input type="checkbox" className="mt-1 size-4" aria-label={`套用到${inst.short_name}`} disabled={busy || !!same} checked={picked.has(inst.id)} onChange={() => toggle(inst.id)} />
@@ -66,7 +69,7 @@ export default function PreviewTab({ plan }: { plan: Plan }) {
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <span className="font-medium">{inst.code}　{inst.short_name}{inst.is_test && '（測試）'}</span>
                   <span className="text-ink-muted">{rows.length} 堂、{totalHours(rows)} 小時</span>
-                  <span className={same ? 'text-status-pass' : 'text-status-pending'}>{same ? '一致' : cur ? `${changes.length} 處不同` : '尚未套用'}</span>
+                  <span className={same ? 'text-status-pass' : 'text-status-pending'}>{same ? '一致' : cur ? `${todo} 處不同` : '尚未套用'}</span>
                 </div>
                 {(cur ? changes.length > 0 : rows.length > 0) && (
                   <details className="mt-2" open={!!cur}>
